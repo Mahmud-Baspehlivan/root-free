@@ -107,3 +107,13 @@ test("people keep their names, gender and birth year", () => {
   assert.equal(osman.gender, "male");
   assert.equal(osman.birth, "1932");
 });
+
+test("deceased status without a death year round-trips via GEDCOM DEAT Y", () => {
+  const tree = family();
+  tree.people.ali.death = "?";
+  tree.people.osman.death = "2005";
+  const back = roundTrip(tree).people;
+  assert.equal(back.find((p) => p.id === "ali")?.death, "?");
+  assert.equal(back.find((p) => p.id === "osman")?.death, "2005");
+  assert.equal(back.find((p) => p.id === "hasan")?.death, "");
+});

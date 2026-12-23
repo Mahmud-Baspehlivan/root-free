@@ -1,17 +1,19 @@
 // Delete all, JSON backup / restore, GEDCOM import / export.
 
 import { t } from "./i18n.ts";
-import { closeModal, el, newId, openModal, showToast, state } from "./state.ts";
+import { closeModal, el, newId, openModal, showToast, state, ui } from "./state.ts";
 import { buildGedcom, parseGedcom } from "./gedcom.ts";
 import { saveState } from "./sync.ts";
 import { render } from "./tree-view.ts";
 import type { Person, Relationship, Tree } from "./types.ts";
 
 export function confirmDeleteAll(): void {
+  if (ui.readOnly) return;
   openModal("modal-delete");
 }
 
 export function deleteAllData(): void {
+  if (ui.readOnly) return;
   state.people = {};
   state.relationships = [];
   saveState();
@@ -28,6 +30,7 @@ export function exportJson(): void {
 }
 
 export function importJson(): void {
+  if (ui.readOnly) return;
   const picker = document.createElement("input");
   picker.type = "file";
   picker.accept = ".json";
@@ -68,6 +71,7 @@ export function importJson(): void {
 // ── GEDCOM ──
 
 export function openGedcomImport(): void {
+  if (ui.readOnly) return;
   const fileInput = el<HTMLInputElement>("gedcom-file");
   fileInput.value = "";
   el("gedcom-preview").style.display = "none";
@@ -85,6 +89,7 @@ export function openGedcomImport(): void {
 }
 
 export async function doGedcomImport(): Promise<void> {
+  if (ui.readOnly) return;
   const file = el<HTMLInputElement>("gedcom-file").files?.[0];
   if (!file) {
     alert(t("pickGed"));

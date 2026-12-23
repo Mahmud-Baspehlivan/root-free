@@ -2,7 +2,7 @@
 // under their parents, and the marriage information it relies on.
 
 import { t } from "./i18n.ts";
-import { showToast, state } from "./state.ts";
+import { showToast, state, ui } from "./state.ts";
 import { saveState } from "./sync.ts";
 import { render } from "./tree-view.ts";
 import type { Gender, Person, Relationship } from "./types.ts";
@@ -256,6 +256,7 @@ export function buildFamilyLayoutBlocks(): FamilyBlocks {
 
 // The Generation Layout button: arrange, save, redraw.
 export function genLayout(): void {
+  if (ui.readOnly) return;
   arrangeByGeneration();
   saveState();
   render();
@@ -439,6 +440,7 @@ export function arrangeByGeneration(): void {
 }
 
 export function gridLayout(): void {
+  if (ui.readOnly) return;
   const ids = Object.keys(state.people);
   const cols = Math.max(1, Math.ceil(Math.sqrt(ids.length)));
   ids.forEach((id, i) => {

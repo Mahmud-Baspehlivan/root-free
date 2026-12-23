@@ -55,7 +55,10 @@ export function parseGedcom(text: string): { people: GedPerson[]; relationships:
         cur.first = val.replace(/\/[^/]*\//, "").trim();
       } else if (tag === "SEX") cur.gender = val === "M" ? "male" : val === "F" ? "female" : "other";
       else if (tag === "BIRT") inTag = "BIRT";
-      else if (tag === "DEAT") inTag = "DEAT";
+      else if (tag === "DEAT") {
+        inTag = "DEAT";
+        if (val.toUpperCase() === "Y" && !cur.death) cur.death = "?";
+      }
       else if (tag === "OCCU") cur.occupation = val;
       else if (tag === "NOTE") cur.notes = (cur.notes + " " + val).trim();
       else if (tag === "DATE") {
@@ -125,7 +128,8 @@ export function buildGedcom(tree: Tree): string {
       ged += `1 BIRT\n2 DATE ${p.birth}\n`;
       if (p.place) ged += `2 PLAC ${p.place}\n`;
     }
-    if (p.death) ged += `1 DEAT\n2 DATE ${p.death}\n`;
+    if (p.death === "?") ged += "1 DEAT Y\n";
+    else if (p.death) ged += `1 DEAT\n2 DATE ${p.death}\n`;
     if (p.occupation) ged += `1 OCCU ${p.occupation}\n`;
     if (p.notes) ged += `1 NOTE ${p.notes.replace(/\n/g, " ")}\n`;
   });

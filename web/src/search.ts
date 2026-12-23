@@ -41,7 +41,11 @@ export function initSearch(): void {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
-    if (ui.view !== "canvas" || [...document.querySelectorAll<HTMLElement>(".modal-overlay")].some((m) => m.style.display === "flex")) return;
+    if (
+      document.body.classList.contains("auth-locked") ||
+      ui.view !== "canvas" ||
+      [...document.querySelectorAll<HTMLElement>(".modal-overlay")].some((m) => m.style.display === "flex")
+    ) return;
     e.preventDefault();
     openSearch();
   });

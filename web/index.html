@@ -13,7 +13,70 @@
       rel="stylesheet"
     />
   </head>
-  <body>
+  <body class="auth-checking">
+    <div class="auth-screen" id="auth-screen">
+      <div class="auth-utils">
+        <button class="btn lang-toggle" type="button" data-action="toggleLang" data-i18n="otherLang">Türkçe</button>
+        <button
+          class="dark-toggle"
+          type="button"
+          data-action="toggleDark"
+          title="Toggle dark mode"
+          data-i18n-title="darkMode"
+        >
+          ◐
+        </button>
+      </div>
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="logo-mark">
+            <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8 14 Q8 9 5 6" stroke="white" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M8 14 Q8 9 11 6" stroke="white" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M8 10.5 Q6 8 3.5 7.5" stroke="white" stroke-width="1.1" stroke-linecap="round" />
+              <path d="M8 10.5 Q10 8 12.5 7.5" stroke="white" stroke-width="1.1" stroke-linecap="round" />
+              <circle cx="5" cy="6" r="1.8" fill="white" />
+              <circle cx="11" cy="6" r="1.8" fill="white" />
+              <circle cx="3.5" cy="7.5" r="1.3" fill="rgba(255,255,255,.7)" />
+              <circle cx="12.5" cy="7.5" r="1.3" fill="rgba(255,255,255,.7)" />
+              <path d="M8 15.5 L8 13" stroke="white" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h1>RootFree</h1>
+        </div>
+        <p class="auth-subtitle" data-i18n="loginSubtitle">Sign in to view and edit the family tree.</p>
+        <form id="auth-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="auth-user" data-i18n="username">Username</label>
+            <input
+              class="form-input"
+              id="auth-user"
+              name="username"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="auth-pass" data-i18n="password">Password</label>
+            <input
+              class="form-input"
+              id="auth-pass"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <div class="auth-error" id="auth-error" role="alert" style="display: none"></div>
+          <button class="btn btn-primary auth-submit" id="auth-submit" type="submit" data-i18n="signIn">
+            Sign in
+          </button>
+        </form>
+      </div>
+    </div>
     <div class="app">
       <!-- HEADER -->
       <header class="header">
@@ -63,6 +126,7 @@
           <span class="logo-name"
             >RootFree<span class="logo-version"> v3</span></span
           >
+          <span class="readonly-badge" id="readonly-badge" data-i18n="readOnlyBadge">Read-only</span>
         </div>
 
         <div class="header-center">
@@ -84,14 +148,17 @@
         <button class="menu-toggle" id="menu-toggle" data-action="toggleMenu" data-i18n-title="menu" title="Menu" aria-expanded="false">☰</button>
 
         <div class="header-right" id="header-menu">
-          <button class="btn" data-action="openGedcomImport" data-i18n="importGedcom">
+          <button class="btn edit-only" data-action="openGedcomImport" data-i18n="importGedcom">
             Import GEDCOM
           </button>
           <button class="btn" data-action="exportGedcom" data-i18n="exportGedcom">Export GEDCOM</button>
           <button class="btn" data-action="exportJson" data-i18n="backup">Backup</button>
-          <button class="btn" data-action="importJson" data-i18n="restore">Restore</button>
-          <button class="btn btn-danger" data-action="confirmDeleteAll" data-i18n="deleteAll">
+          <button class="btn edit-only" data-action="importJson" data-i18n="restore">Restore</button>
+          <button class="btn btn-danger edit-only" data-action="confirmDeleteAll" data-i18n="deleteAll">
             Delete All
+          </button>
+          <button class="btn" id="btn-logout" data-action="logout" data-i18n="signOut" style="display: none">
+            Sign out
           </button>
           <button class="btn lang-toggle" data-action="toggleLang" data-i18n="otherLang">Türkçe</button>
           <button
@@ -180,14 +247,21 @@
       <div id="search-results" role="listbox" hidden></div>
     </div>
 
+    <!-- KINSHIP BANNER -->
+    <div class="kinship-banner" id="kinship-banner" style="display: none">
+      <span id="kinship-banner-text"></span>
+      <button class="kinship-banner-close" type="button" data-action="clearKinshipHighlight" aria-label="Close">✕</button>
+    </div>
+
     <!-- TOOLBAR -->
     <div class="toolbar" id="main-toolbar">
-      <button class="tb-btn primary" id="tb-add" data-action="openAddPerson" data-i18n="addPerson">
+      <button class="tb-btn primary edit-only" id="tb-add" data-action="openAddPerson" data-i18n="addPerson">
         Add Person
       </button>
-      <div class="tb-sep"></div>
-      <button class="tb-btn" data-action="genLayout" data-i18n="genLayout">Generation Layout</button>
-      <button class="tb-btn" data-action="gridLayout" data-i18n="grid">Grid</button>
+      <div class="tb-sep edit-only"></div>
+      <button class="tb-btn edit-only" data-action="genLayout" data-i18n="genLayout">Generation Layout</button>
+      <button class="tb-btn edit-only" data-action="gridLayout" data-i18n="grid">Grid</button>
+      <button class="tb-btn" data-action="openKinship" data-i18n="kinship">Kinship</button>
       <button class="tb-btn" id="expand-all" data-action="expandAll" data-i18n="expandAll" style="display: none">
         Show all
       </button>
@@ -236,37 +310,27 @@
         <div class="modal-body">
           <div class="form-group">
             <label class="form-label" data-i18n="photo">Photo</label>
-            <div
-              class="photo-zone"
-              id="photo-zone"
-              data-action="triggerPhotoUpload"
-            >
-              <input
-                type="file"
-                id="photo-file-input"
-                accept="image/*"
-               
-              />
-              <img id="photo-preview" style="display: none" alt="Preview" />
+            <input type="file" id="photo-file-input" accept="image/*" style="display: none" />
+            <div class="photo-zone" id="photo-zone" data-action="triggerPhotoUpload">
               <div id="photo-placeholder">
                 <div class="photo-zone-hint" data-i18n="photoHint">
                   Click to upload a photo
                 </div>
               </div>
-              <div id="photo-remove" style="display: none; margin-top: 6px">
-                <button
-                  data-action="removePhoto"
-                  style="
-                    font-size: 11px;
-                    color: var(--danger);
-                    background: none;
-                    border: none;
-                    cursor: pointer;
-                    font-family: inherit;
-                  "
-                 data-i18n="removePhoto">
-                  Remove photo
-                </button>
+            </div>
+            <div class="photo-crop-wrap" id="photo-crop-wrap" style="display: none">
+              <div class="photo-crop-stage" id="photo-crop-stage">
+                <img id="photo-preview" draggable="false" alt="Preview" />
+              </div>
+              <div class="photo-crop-hint" data-i18n="photoCropHint">Drag photo to frame face</div>
+              <div class="photo-crop-controls">
+                <label class="photo-zoom-label" for="photo-zoom" data-i18n="photoZoom">Zoom</label>
+                <input id="photo-zoom" type="range" min="0.5" max="3" step="0.01" value="1" />
+                <button type="button" class="btn photo-mini-btn" data-action="fitPhoto" data-i18n="photoFit">Fit whole photo</button>
+              </div>
+              <div class="photo-crop-actions">
+                <button type="button" class="btn photo-mini-btn" data-action="triggerPhotoUpload" data-i18n="photoChange">Change photo</button>
+                <button type="button" class="btn photo-mini-btn btn-danger" data-action="removePhoto" data-i18n="removePhoto">Remove photo</button>
               </div>
             </div>
           </div>
@@ -299,6 +363,12 @@
                 type="number"
               />
             </div>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-row" for="f-deceased">
+              <input type="checkbox" id="f-deceased" />
+              <span data-i18n="markDeceased">Deceased</span>
+            </label>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -479,11 +549,15 @@
           </button>
         </div>
         <div class="modal-body" id="view-body"></div>
+        <div class="modal-subbar">
+          <button class="btn edit-only" id="view-deceased-btn" data-i18n="markDeceased">Deceased</button>
+          <button class="btn" id="view-kinship-btn" data-i18n="findRelation">Find relation</button>
+        </div>
         <div class="modal-footer">
-          <button class="btn btn-danger" id="view-delete-btn" data-i18n="delete">Delete</button>
+          <button class="btn btn-danger edit-only" id="view-delete-btn" data-i18n="delete" style="margin-right: auto">Delete</button>
           <button class="btn" data-action="closeModal" data-modal="modal-view" data-i18n="close">Close</button>
-          <button class="btn" id="view-relative-btn" data-i18n="plusRelative">+ Relative</button>
-          <button class="btn btn-primary" id="view-edit-btn" data-i18n="edit">Edit</button>
+          <button class="btn edit-only" id="view-relative-btn" data-i18n="plusRelative">+ Relative</button>
+          <button class="btn btn-primary edit-only" id="view-edit-btn" data-i18n="edit">Edit</button>
         </div>
       </div>
     </div>
@@ -572,6 +646,64 @@
           </button>
           <button class="btn btn-primary" data-action="doGedcomImport" data-i18n="import">
             Import
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KINSHIP CALCULATOR -->
+    <div class="modal-overlay" id="modal-kinship" style="display: none">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 data-i18n="kinshipTitle">How are they related?</h2>
+          <button class="modal-close" data-action="closeModal" data-modal="modal-kinship">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="kinship-pickers">
+            <div class="form-group kinship-picker" id="kinship-from-wrap">
+              <label class="form-label" for="kinship-from-input" data-i18n="kinshipFrom">First person</label>
+              <input
+                class="form-input"
+                id="kinship-from-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-placeholder="kinshipPickPh"
+                placeholder="Type a name…"
+              />
+              <div class="kinship-pick-list" id="kinship-from-list" hidden></div>
+            </div>
+            <button
+              class="btn kinship-swap"
+              type="button"
+              data-action="swapKinship"
+              data-i18n-title="kinshipSwap"
+              title="Swap people"
+            >
+              ⇄
+            </button>
+            <div class="form-group kinship-picker" id="kinship-to-wrap">
+              <label class="form-label" for="kinship-to-input" data-i18n="kinshipTo">Second person</label>
+              <input
+                class="form-input"
+                id="kinship-to-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-placeholder="kinshipPickPh"
+                placeholder="Type a name…"
+              />
+              <div class="kinship-pick-list" id="kinship-to-list" hidden></div>
+            </div>
+          </div>
+          <div class="kinship-result" id="kinship-result"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-action="closeModal" data-modal="modal-kinship" data-i18n="close">Close</button>
+          <button class="btn btn-primary" id="kinship-show-btn" data-action="showKinshipOnTree" data-i18n="kinshipShow" disabled>
+            Show on tree
           </button>
         </div>
       </div>

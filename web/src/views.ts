@@ -2,7 +2,7 @@
 
 import { t, type Key } from "./i18n.ts";
 import { buildFamilyLayoutBlocks, marriageInfo } from "./layout.ts";
-import { el, esc, fullName, gClass, lifespan, personSVG, photoSrc, state } from "./state.ts";
+import { el, esc, fullName, gClass, isDeceased, lifespan, personSVG, photoSrc, state } from "./state.ts";
 
 const GEN_LABELS: Key[] = ["gen0", "gen1", "gen2", "gen3", "gen4", "gen5", "gen6", "gen7"];
 
@@ -38,7 +38,7 @@ export function renderGenView(): void {
         const p = state.people[id];
         const gc = gClass(p.gender);
         const card = document.createElement("div");
-        card.className = "gen-card";
+        card.className = isDeceased(p) ? "gen-card deceased" : "gen-card";
         card.dataset.action = "viewPerson";
         card.dataset.id = id;
         const photo = photoSrc(p);

@@ -5,7 +5,9 @@ import { initCanvasPan, initCanvasZoom, resetZoom, zoomIn, zoomOut } from "./can
 import { confirmDeleteAll, deleteAllData, doGedcomImport, exportGedcom, exportJson, importJson, openGedcomImport } from "./data.ts";
 import { genLayout, gridLayout } from "./layout.ts";
 import {
+  fitPhoto,
   handlePhotoUpload,
+  initPersonForm,
   openAddPerson,
   openAddRel,
   removeParents,
@@ -14,15 +16,26 @@ import {
   saveRelationship,
   savePerson,
   selectRelType,
+  toggleDeceased,
   triggerPhotoUpload,
   viewPerson,
 } from "./people.ts";
+import { checkAuth, hideLogin, initAuthForm, logout, showLogin } from "./auth.ts";
 import { expandAll, toggleBranch } from "./collapse.ts";
 import { applyStatic, lang, setLang, t } from "./i18n.ts";
+import {
+  clearKinshipHighlight,
+  initKinship,
+  openKinship,
+  pickKinshipPerson,
+  refreshKinshipUI,
+  showKinshipOnTree,
+  swapKinship,
+} from "./kinship.ts";
 import { initRelatives, openAddRelative, pickRelation, saveRelatives } from "./relatives.ts";
 import { goToPerson, initSearch, openSearch } from "./search.ts";
 import { closeModal, el, showToast, ui } from "./state.ts";
-import { hasUnsavedChanges, loadState, watchForChanges } from "./sync.ts";
+import { hasUnsavedChanges, loadState, setUnauthorizedHandler, watchForChanges } from "./sync.ts";
 import { render, switchView } from "./tree-view.ts";
 import { renderGenView, renderListView } from "./views.ts";
 import type { RelType, View } from "./types.ts";
@@ -33,9 +46,14 @@ const actions: Record<string, (target: HTMLElement, event: MouseEvent) => void> 
   openAddPerson,
   savePerson,
   triggerPhotoUpload: (_, e) => triggerPhotoUpload(e),
+  fitPhoto,
   removePhoto: (_, e) => {
     e.stopPropagation();
     removePhoto();
+  },
+  toggleDeceased: (t, e) => {
+    e.stopPropagation();
+    toggleDeceased(t.dataset.id!);
   },
   viewPerson: (t) => viewPerson(t.dataset.id!),
   openAddRel: (t) => openAddRel(t.dataset.id!),
@@ -65,10 +83,16 @@ const actions: Record<string, (target: HTMLElement, event: MouseEvent) => void> 
   importJson,
   confirmDeleteAll,
   deleteAllData,
+  logout: () => void logout(),
   toggleDark,
   toggleLang,
   toggleMenu: () => setMenu(!el("header-menu").classList.contains("open")),
   openSearch,
+  openKinship: (t) => openKinship(t.dataset.id),
+  pickKinship: (t) => pickKinshipPerson(t.dataset.slot as "from" | "to", t.dataset.id!),
+  swapKinship,
+  showKinshipOnTree,
+  clearKinshipHighlight,
   goToPerson: (t) => goToPerson(t.dataset.id!),
   toggleBranch: (t) => keepInPlace(t.dataset.id!, () => toggleBranch(t.dataset.id!)),
   expandAll: () => {
@@ -117,16 +141,21 @@ function setMenu(open: boolean): void {
 function toggleLang(): void {
   setLang(lang() === "tr" ? "en" : "tr");
   render();
+  refreshKinshipUI();
   if (ui.view === "gen") renderGenView();
   if (ui.view === "list") renderListView();
 }
 
 // ── Dark mode ──
 
+function syncDarkButtons(isDark: boolean): void {
+  document.querySelectorAll<HTMLElement>(".dark-toggle").forEach((btn) => (btn.textContent = isDark ? "○" : "◐"));
+}
+
 function toggleDark(): void {
   const isDark = document.body.classList.toggle("dark");
   localStorage.setItem("rootfree_dark", isDark ? "1" : "0");
-  el("dark-toggle").textContent = isDark ? "○" : "◐";
+  syncDarkButtons(isDark);
 }
 
 function initDark(): void {
@@ -135,28 +164,51 @@ function initDark(): void {
   const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
   if (saved === "1" || (saved === null && prefersDark)) {
     document.body.classList.add("dark");
-    el("dark-toggle").textContent = "○";
+    syncDarkButtons(true);
   }
+}
+
+function bootTree(): void {
+  void loadState();
+  // Others' changes come in while the page is free: no dialog open, no card
+  // being dragged, no zoom gesture under way.
+  watchForChanges(
+    () =>
+      ![...document.querySelectorAll<HTMLElement>(".modal-overlay")].some((m) => m.style.display === "flex") &&
+      !document.querySelector(".person-card.dragging") &&
+      !el("tree-canvas").style.willChange,
+    () => {
+      render();
+      if (ui.view === "gen") renderGenView();
+      if (ui.view === "list") renderListView();
+      showToast(t("remoteUpdated"));
+    },
+  );
 }
 
 applyStatic();
 initDark();
+initPersonForm();
 initRelatives();
 initSearch();
+initKinship();
 initCanvasPan();
 initCanvasZoom();
-void loadState();
-// Others' changes come in while the page is free: no dialog open, no card
-// being dragged, no zoom gesture under way.
-watchForChanges(
-  () =>
-    ![...document.querySelectorAll<HTMLElement>(".modal-overlay")].some((m) => m.style.display === "flex") &&
-    !document.querySelector(".person-card.dragging") &&
-    !el("tree-canvas").style.willChange,
-  () => {
-    render();
-    if (ui.view === "gen") renderGenView();
-    if (ui.view === "list") renderListView();
-    showToast(t("remoteUpdated"));
-  },
-);
+setUnauthorizedHandler(() => {
+  render();
+  showLogin(t("sessionExpired"));
+});
+initAuthForm(bootTree);
+void checkAuth()
+  .then((status) => {
+    if (status.authenticated) {
+      hideLogin();
+      bootTree();
+    } else {
+      showLogin();
+    }
+  })
+  .catch((e) => {
+    console.error(e);
+    showLogin(t("loginError"));
+  });

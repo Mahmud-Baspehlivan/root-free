@@ -24,6 +24,8 @@ export const ui = {
   selectedPickId: null as string | null,
   zoom: 1,
   view: "canvas" as View,
+  /** True when signed in with the read-only viewer password. */
+  readOnly: false,
 };
 
 /** An element that must exist in index.html. */
@@ -60,10 +62,25 @@ export function gClass(g: Gender | string): "male" | "female" | "other" {
   return g === "male" ? "male" : g === "female" ? "female" : "other";
 }
 
+/** Stored in `death` when a person is marked deceased without a known year. */
+export const DECEASED_UNKNOWN = "?";
+
+export function isDeceased(p: Pick<Person, "death">): boolean {
+  return Boolean(p.death && p.death.trim() !== "");
+}
+
+export function deathYear(p: Pick<Person, "death">): string {
+  const d = (p.death || "").trim();
+  return d && d !== DECEASED_UNKNOWN ? d : "";
+}
+
 export function lifespan(p: Person): string {
-  if (p.birth && p.death) return p.birth + "–" + p.death;
+  const dy = deathYear(p);
+  if (p.birth && dy) return p.birth + "–" + dy;
+  if (p.birth && isDeceased(p)) return t("bornDeceased", { y: p.birth });
   if (p.birth) return t("bornShort", { y: p.birth });
-  if (p.death) return t("diedShort", { y: p.death });
+  if (dy) return t("diedShort", { y: dy });
+  if (isDeceased(p)) return t("deceased");
   return "";
 }
 

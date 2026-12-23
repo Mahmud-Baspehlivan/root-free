@@ -12,7 +12,7 @@
 // and takes the new tree when this browser has nothing unsaved.
 
 import { t } from "./i18n.ts";
-import { replaceTree, showToast, state } from "./state.ts";
+import { replaceTree, showToast, state, ui } from "./state.ts";
 import type { Person, Relationship, Tree } from "./types.ts";
 import { render, revealTree } from "./tree-view.ts";
 
@@ -27,6 +27,27 @@ let pendingAgain = false;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 /** The server's version of the tree last seen here. */
 let etag: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+let stopWatch: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
+function handleUnauthorized(): void {
+  clearTimeout(retryTimer);
+  pendingAgain = false;
+  stopWatching();
+  replaceTree({ people: {}, relationships: [] });
+  synced = { people: {}, relationships: [] };
+  etag = null;
+  onUnauthorized?.();
+}
+
+export function stopWatching(): void {
+  stopWatch?.();
+  stopWatch = null;
+}
 
 interface Changes {
   people: { upsert: Array<Partial<Person> & { id: string }>; delete: string[] };
@@ -36,6 +57,10 @@ interface Changes {
 export async function loadState(): Promise<void> {
   try {
     const res = await fetch("/api/tree", { cache: "no-store" });
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const tree = normalizeTree(await res.json());
     replaceTree(tree);
@@ -51,6 +76,7 @@ export async function loadState(): Promise<void> {
 
 /** Send whatever changed since the last successful save. */
 export function saveState(): void {
+  if (ui.readOnly) return;
   if (inFlight) {
     pendingAgain = true;
     return;
@@ -60,12 +86,23 @@ export function saveState(): void {
   const changes = diff(synced, next);
   if (!changes) return;
   inFlight = true;
+  let stopRetry = false;
   fetch("/api/changes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes),
   })
     .then(async (res) => {
+      if (res.status === 401) {
+        stopRetry = true;
+        handleUnauthorized();
+        return;
+      }
+      if (res.status === 403) {
+        stopRetry = true;
+        showToast(t("readOnlyDenied"), 4000);
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
       synced = next;
     })
@@ -76,7 +113,7 @@ export function saveState(): void {
     })
     .finally(() => {
       inFlight = false;
-      if (pendingAgain) {
+      if (!stopRetry && pendingAgain) {
         pendingAgain = false;
         saveState();
       }
@@ -93,6 +130,10 @@ async function checkForChanges(canApply: () => boolean, applied: () => void): Pr
   checking = true;
   try {
     const res = await fetch("/api/tree", { cache: "no-store", headers: etag ? { "If-None-Match": etag } : {} });
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (res.status === 304 || !res.ok) return;
     const tree = normalizeTree(await res.json());
     const tag = res.headers.get("etag");
@@ -115,10 +156,16 @@ async function checkForChanges(canApply: () => boolean, applied: () => void): Pr
 
 /** Check for others' changes every few seconds, and whenever the page comes back into view. */
 export function watchForChanges(canApply: () => boolean, applied: () => void): void {
+  stopWatching();
   const check = () => void checkForChanges(canApply, applied);
-  setInterval(check, CHECK_MS);
+  const timer = setInterval(check, CHECK_MS);
   document.addEventListener("visibilitychange", check);
   window.addEventListener("focus", check);
+  stopWatch = () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", check);
+    window.removeEventListener("focus", check);
+  };
 }
 
 /** True while some changes have not reached the server yet. */

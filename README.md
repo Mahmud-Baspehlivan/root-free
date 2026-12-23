@@ -43,7 +43,7 @@ A family tree app for one family, shared by everyone who has the link. It starte
 - The tree lives on the server. Every change is saved straight away, and only the changed fields are sent, so two people editing different things never overwrite each other.
 - Changes made by others arrive by themselves: an open page checks every 15 seconds (and when you come back to the tab) and takes the new tree when nothing here is unsaved and no dialog is open.
 
-> **No login.** Anyone with the link can view and change the tree. Keep the link within the family. Search engines are asked not to list the site (`robots.txt`, a `noindex` tag and header).
+> **Single-account login.** Set `AUTH_PASSWORD` (and optionally `AUTH_USERNAME`, default `admin`) to require signing in before viewing or editing the tree. In production (`NODE_ENV=production`) `AUTH_PASSWORD` is required. Search engines are also asked not to list the site (`robots.txt`, a `noindex` tag and header).
 
 ## Running locally
 
@@ -77,6 +77,10 @@ docker run -p 3000:3000 -v rootfree-data:/data rootfree
 | `PORT` | `3000` | HTTP port |
 | `DB_PATH` | `data/rootfree.db` (`/data/rootfree.db` in Docker) | SQLite database file |
 | `PUBLIC_DIR` | `dist` | Built browser app |
+| `AUTH_USERNAME` | `admin` | Editor login username |
+| `AUTH_PASSWORD` | _(required in production)_ | Editor login password; when unset in dev, login is disabled |
+| `AUTH_VIEWER_PASSWORD` | _(optional)_ | Read-only viewer password (can view/search/export, cannot edit) |
+| `AUTH_VIEWER_USERNAME` | `AUTH_USERNAME` | Optional separate username for the read-only viewer password |
 
 ## How it is put together
 

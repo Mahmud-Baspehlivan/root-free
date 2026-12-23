@@ -4,8 +4,9 @@ import { applyZoom } from "./canvas-nav.ts";
 import { branchState, hasClosedBranches, isPartialView, refreshView, shownTree } from "./collapse.ts";
 import { drawConnectors } from "./connectors.ts";
 import { t } from "./i18n.ts";
+import { highlightedKinshipIds } from "./kinship.ts";
 import { marriageInfo } from "./layout.ts";
-import { el, esc, fullName, gClass, lifespan, personSVG, photoSrc, state, ui } from "./state.ts";
+import { el, esc, fullName, gClass, isDeceased, lifespan, personSVG, photoSrc, state, ui } from "./state.ts";
 import { saveState } from "./sync.ts";
 import type { View } from "./types.ts";
 import { renderGenView, renderListView } from "./views.ts";
@@ -34,11 +35,14 @@ export function render(): void {
   el("expand-all").style.display = hasClosedBranches() ? "" : "none";
   canvas.classList.toggle("partial", isPartialView());
   const { badge } = marriageInfo();
+  const kinshipIds = highlightedKinshipIds();
   Object.keys(shown.people).forEach((id) => {
     const p = shown.people[id];
     const gc = gClass(p.gender);
+    const deceased = isDeceased(p);
     const card = document.createElement("div");
-    card.className = "person-card";
+    card.className = deceased ? "person-card deceased" : "person-card";
+    if (kinshipIds) card.classList.add(kinshipIds.has(id) ? "kinship-path" : "kinship-dim");
     card.id = "card-" + id;
     card.style.left = (p.x || 100) + "px";
     card.style.top = (p.y || 100) + "px";
@@ -46,8 +50,11 @@ export function render(): void {
     const photoHtml = photo
       ? `<img class="card-photo" src="${esc(photo)}" alt="${esc(fullName(p))}">`
       : `<div class="card-photo-placeholder ${gc}">${personSVG(gc)}</div>`;
-    card.innerHTML = `${photoHtml}${badge[id] ? `<span class="card-badge">${esc(badge[id])}</span>` : ""}
-<button class="card-add" data-action="openAddRelative" data-id="${esc(id)}" title="${esc(t("addRelative"))}" aria-label="${esc(t("addRelative"))}">+</button>
+    const deceasedBtn = deceased
+      ? `<button class="card-deceased active" data-action="toggleDeceased" data-id="${esc(id)}" title="${esc(t("markLiving"))}">${esc(t("deceased"))}</button>`
+      : `<button class="card-deceased edit-only" data-action="toggleDeceased" data-id="${esc(id)}" title="${esc(t("markDeceased"))}">${esc(t("deceased"))}</button>`;
+    card.innerHTML = `${photoHtml}${badge[id] ? `<span class="card-badge">${esc(badge[id])}</span>` : ""}${deceasedBtn}
+<button class="card-add edit-only" data-action="openAddRelative" data-id="${esc(id)}" title="${esc(t("addRelative"))}" aria-label="${esc(t("addRelative"))}">+</button>
 <div class="card-body">
   <div class="card-name">${esc(fullName(p))}</div>
   <div class="card-life">${esc(lifespan(p)) || "&nbsp;"}</div>
@@ -55,7 +62,7 @@ export function render(): void {
 </div>
 <div class="card-footer">
   <button class="card-action" data-action="viewPerson" data-id="${esc(id)}">${esc(t("view"))}</button>
-  <button class="card-action primary" data-action="openAddRel" data-id="${esc(id)}">${esc(t("connect"))}</button>
+  <button class="card-action primary edit-only" data-action="openAddRel" data-id="${esc(id)}">${esc(t("connect"))}</button>
 </div>${branchButton(id)}`;
     makeDraggable(card, id);
     canvas.appendChild(card);
@@ -129,8 +136,8 @@ function makeDraggable(card: HTMLElement, id: string): void {
     startY = 0;
   card.addEventListener("mousedown", (e) => {
     if ((e.target as Element).tagName === "BUTTON") return;
-    // With closed branches the positions are only for viewing: no dragging.
-    if (isPartialView()) return;
+    // With closed branches or in read-only mode, positions are only for viewing: no dragging.
+    if (isPartialView() || ui.readOnly) return;
     e.preventDefault();
     const p = state.people[id];
     const wrap = el("view-canvas");

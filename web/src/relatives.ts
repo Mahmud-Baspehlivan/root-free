@@ -51,6 +51,7 @@ export function initRelatives(): void {
 }
 
 export function openAddRelative(id: string): void {
+  if (ui.readOnly) return;
   const p = state.people[id];
   if (!p) return;
   personId = id;
@@ -126,7 +127,7 @@ function updateLastName(): void {
 }
 
 export function saveRelatives(): void {
-  if (!personId) return;
+  if (ui.readOnly || !personId) return;
   if (!relation) {
     alert(t("chooseRelation"));
     return;
