@@ -23,6 +23,7 @@ const CHECK_MS = 15000;
 /** What the server has, as far as this browser knows. */
 let synced: Tree = { people: {}, relationships: [] };
 let inFlight = false;
+let inFlightPromise: Promise<void> | null = null;
 let pendingAgain = false;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 /** The server's version of the tree last seen here. */
@@ -32,6 +33,26 @@ let stopWatch: (() => void) | null = null;
 
 export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
+}
+
+export function triggerUnauthorized(): void {
+  handleUnauthorized();
+}
+
+export function applyServerTree(raw: unknown): void {
+  clearTimeout(retryTimer);
+  pendingAgain = false;
+  const tree = normalizeTree(raw);
+  replaceTree(tree);
+  synced = copy(tree);
+  etag = null;
+}
+
+export async function flushPendingSave(): Promise<void> {
+  if (!inFlight && diff(synced, state) !== null) saveState();
+  while (inFlightPromise) {
+    await inFlightPromise;
+  }
 }
 
 function handleUnauthorized(): void {
@@ -87,7 +108,7 @@ export function saveState(): void {
   if (!changes) return;
   inFlight = true;
   let stopRetry = false;
-  fetch("/api/changes", {
+  const req = fetch("/api/changes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes),
@@ -113,11 +134,13 @@ export function saveState(): void {
     })
     .finally(() => {
       inFlight = false;
+      if (inFlightPromise === req) inFlightPromise = null;
       if (!stopRetry && pendingAgain) {
         pendingAgain = false;
         saveState();
       }
     });
+  inFlightPromise = req;
 }
 
 let checking = false;

@@ -18,7 +18,7 @@ import { mkdir, readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { authFromEnv, createAuth, type Auth, type AuthConfig } from "./auth.ts";
-import { openDatabase, ValidationError, type TreeDatabase } from "./db.ts";
+import { NotFoundError, openDatabase, ValidationError, type TreeDatabase } from "./db.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Photos travel inside person records as data URLs, so allow large bodies.
@@ -76,10 +76,17 @@ export async function startServer({
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
-      if (url.pathname.startsWith("/api/")) await handleApi(req, res, url.pathname, db, auth);
+      if (url.pathname.startsWith("/api/")) await handleApi(req, res, url, db, auth);
       else await serveStatic(req, res, url.pathname, root);
     } catch (e) {
-      const status = e instanceof HttpError ? e.status : e instanceof ValidationError ? 400 : 500;
+      const status =
+        e instanceof HttpError
+          ? e.status
+          : e instanceof ValidationError
+            ? 400
+            : e instanceof NotFoundError
+              ? 404
+              : 500;
       if (status === 500) console.error(e);
       const message = status === 500 ? "Internal error" : (e as Error).message;
       if (!res.headersSent) sendJson(res, status, { error: message });
@@ -106,10 +113,11 @@ export async function startServer({
 async function handleApi(
   req: IncomingMessage,
   res: ServerResponse,
-  path: string,
+  url: URL,
   db: TreeDatabase,
   auth: Auth | undefined,
 ): Promise<void> {
+  const path = url.pathname;
   if (path === "/api/health" && req.method === "GET") return sendJson(res, 200, { ok: true });
   if (path === "/api/auth/status" && req.method === "GET") {
     const role = auth ? auth.authenticate(req) : "editor";
@@ -160,6 +168,27 @@ async function handleApi(
     }
     db.applyChanges(body);
     return sendJson(res, 200, { ok: true });
+  }
+  if (path === "/api/history" && req.method === "GET") {
+    if (role !== "editor") throw new HttpError(403, "Read-only access");
+    const limitParam = url.searchParams.get("limit");
+    const beforeParam = url.searchParams.get("before");
+    const limit = limitParam ? Number(limitParam) : undefined;
+    const before = beforeParam ? Number(beforeParam) : undefined;
+    if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+      throw new HttpError(400, "Invalid limit");
+    }
+    if (before !== undefined && (!Number.isInteger(before) || before < 1)) {
+      throw new HttpError(400, "Invalid before");
+    }
+    return sendJson(res, 200, db.listRevisions({ limit, before }));
+  }
+  const restoreMatch = path.match(/^\/api\/history\/([^/]+)\/restore$/);
+  if (restoreMatch && req.method === "POST") {
+    if (role !== "editor") throw new HttpError(403, "Read-only access");
+    if (!/^[1-9]\d*$/.test(restoreMatch[1])) throw new HttpError(400, "Invalid revision id");
+    const result = db.restoreRevision(Number(restoreMatch[1]));
+    return sendJson(res, 200, { ok: true, ...result });
   }
   throw new HttpError(404, "Not found");
 }

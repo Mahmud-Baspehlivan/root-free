@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePhotoLayout, fitDimensions, initialPhotoPan, MAX_PHOTO_SIDE, minFitZoom } from "../web/src/photo-scale.ts";
+import { CARD_PHOTO_H, CARD_PHOTO_W, computePhotoLayout, fitDimensions, initialPhotoPan, MAX_PHOTO_SIDE, MIN_CROP_ZOOM, minFitZoom } from "../web/src/photo-scale.ts";
 
 test("fitDimensions scales landscape and portrait images proportionally without upscaling", () => {
   assert.deepEqual(fitDimensions(4000, 3000, 480), { width: 480, height: 360 });
@@ -33,4 +33,13 @@ test("initialPhotoPan frames the upper face area for tall portraits and clamps p
   assert.ok(Math.abs(fit.drawH - 180) < 0.01);
   assert.equal(fit.needsBackdrop, true);
   assert.equal(fit.panX, 0);
+});
+
+test("already-cropped card-aspect photos can still zoom out below 1.0", () => {
+  const layout = computePhotoLayout(CARD_PHOTO_W, CARD_PHOTO_H, 344, 180, 0.5, 0, 0);
+  assert.equal(layout.minZoom, MIN_CROP_ZOOM);
+  assert.equal(layout.zoom, 0.5);
+  assert.ok(Math.abs(layout.drawW - 172) < 0.1);
+  assert.ok(Math.abs(layout.drawH - 90) < 0.1);
+  assert.equal(layout.needsBackdrop, true);
 });

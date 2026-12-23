@@ -5,6 +5,7 @@ export const MAX_PHOTO_SIDE = 480;
 /** Matches the person card photo aspect ratio (172 x 90) at 3x sharpness. */
 export const CARD_PHOTO_W = 516;
 export const CARD_PHOTO_H = 270;
+export const MIN_CROP_ZOOM = 0.35;
 export const MAX_CROP_ZOOM = 3;
 
 export interface PhotoLayout {
@@ -74,7 +75,7 @@ export function computePhotoLayout(
   panX: number,
   panY: number,
 ): PhotoLayout {
-  const minZoom = minFitZoom(imgW, imgH, frameW, frameH);
+  const minZoom = Math.min(minFitZoom(imgW, imgH, frameW, frameH), MIN_CROP_ZOOM);
   const clampedZoom = Math.min(MAX_CROP_ZOOM, Math.max(minZoom, Number.isFinite(zoom) ? zoom : 1));
   const cover = imgW > 0 && imgH > 0 ? Math.max(frameW / imgW, frameH / imgH) : 1;
   const scale = cover * clampedZoom;

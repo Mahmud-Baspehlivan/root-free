@@ -13,15 +13,18 @@ import {
   removeParents,
   removePhoto,
   removeRelationship,
+  resetPhotoFrame,
   saveRelationship,
   savePerson,
   selectRelType,
+  stepPhotoZoom,
   toggleDeceased,
   triggerPhotoUpload,
   viewPerson,
 } from "./people.ts";
 import { checkAuth, hideLogin, initAuthForm, logout, showLogin } from "./auth.ts";
 import { expandAll, toggleBranch } from "./collapse.ts";
+import { loadMoreHistory, openHistory, refreshHistoryUI, restoreRevision } from "./history.ts";
 import { applyStatic, lang, setLang, t } from "./i18n.ts";
 import {
   clearKinshipHighlight,
@@ -47,6 +50,9 @@ const actions: Record<string, (target: HTMLElement, event: MouseEvent) => void> 
   savePerson,
   triggerPhotoUpload: (_, e) => triggerPhotoUpload(e),
   fitPhoto,
+  resetPhotoFrame,
+  zoomPhotoOut: () => stepPhotoZoom(-0.15),
+  zoomPhotoIn: () => stepPhotoZoom(0.15),
   removePhoto: (_, e) => {
     e.stopPropagation();
     removePhoto();
@@ -75,6 +81,9 @@ const actions: Record<string, (target: HTMLElement, event: MouseEvent) => void> 
   openGedcomImport,
   doGedcomImport: () => void doGedcomImport(),
   exportGedcom,
+  openHistory: () => void openHistory(),
+  loadMoreHistory: () => void loadMoreHistory(),
+  restoreRevision: (t) => void restoreRevision(t.dataset.id!),
   exportJson,
   exportFirst: () => {
     exportJson();
@@ -142,6 +151,7 @@ function toggleLang(): void {
   setLang(lang() === "tr" ? "en" : "tr");
   render();
   refreshKinshipUI();
+  refreshHistoryUI();
   if (ui.view === "gen") renderGenView();
   if (ui.view === "list") renderListView();
 }

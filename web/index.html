@@ -152,6 +152,7 @@
             Import GEDCOM
           </button>
           <button class="btn" data-action="exportGedcom" data-i18n="exportGedcom">Export GEDCOM</button>
+          <button class="btn edit-only" data-action="openHistory" data-i18n="history">History</button>
           <button class="btn" data-action="exportJson" data-i18n="backup">Backup</button>
           <button class="btn edit-only" data-action="importJson" data-i18n="restore">Restore</button>
           <button class="btn btn-danger edit-only" data-action="confirmDeleteAll" data-i18n="deleteAll">
@@ -325,12 +326,20 @@
               <div class="photo-crop-hint" data-i18n="photoCropHint">Drag photo to frame face</div>
               <div class="photo-crop-controls">
                 <label class="photo-zoom-label" for="photo-zoom" data-i18n="photoZoom">Zoom</label>
-                <input id="photo-zoom" type="range" min="0.5" max="3" step="0.01" value="1" />
-                <button type="button" class="btn photo-mini-btn" data-action="fitPhoto" data-i18n="photoFit">Fit whole photo</button>
+                <button type="button" class="btn photo-step-btn" data-action="zoomPhotoOut" aria-label="−">−</button>
+                <input id="photo-zoom" type="range" min="0.35" max="3" step="0.01" value="1" />
+                <button type="button" class="btn photo-step-btn" data-action="zoomPhotoIn" aria-label="+">+</button>
+                <span class="photo-zoom-val" id="photo-zoom-val">100%</span>
               </div>
               <div class="photo-crop-actions">
-                <button type="button" class="btn photo-mini-btn" data-action="triggerPhotoUpload" data-i18n="photoChange">Change photo</button>
-                <button type="button" class="btn photo-mini-btn btn-danger" data-action="removePhoto" data-i18n="removePhoto">Remove photo</button>
+                <div class="photo-crop-actions-group">
+                  <button type="button" class="btn photo-mini-btn" data-action="fitPhoto" data-i18n="photoFit">Fit whole photo</button>
+                  <button type="button" class="btn photo-mini-btn" data-action="resetPhotoFrame" data-i18n="zoomReset">Reset</button>
+                </div>
+                <div class="photo-crop-actions-group">
+                  <button type="button" class="btn photo-mini-btn" data-action="triggerPhotoUpload" data-i18n="photoChange">Change photo</button>
+                  <button type="button" class="btn photo-mini-btn btn-danger" data-action="removePhoto" data-i18n="removePhoto">Remove photo</button>
+                </div>
               </div>
             </div>
           </div>
@@ -705,6 +714,35 @@
           <button class="btn btn-primary" id="kinship-show-btn" data-action="showKinshipOnTree" data-i18n="kinshipShow" disabled>
             Show on tree
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANGE HISTORY -->
+    <div class="modal-overlay" id="modal-history" style="display: none">
+      <div class="modal history-modal">
+        <div class="modal-header">
+          <div class="history-header-title">
+            <h2 data-i18n="historyTitle">History</h2>
+            <span class="history-count" id="history-count"></span>
+          </div>
+          <button class="modal-close" data-action="closeModal" data-modal="modal-history">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="info-box history-info" data-i18n="historyInfo">
+            Every change is saved automatically. Restoring an older version also keeps the current state in history.
+          </div>
+          <div class="history-list" id="history-list"></div>
+          <div class="history-more-wrap" id="history-more-wrap" style="display: none">
+            <button class="btn" id="history-more-btn" type="button" data-action="loadMoreHistory" data-i18n="historyLoadMore">
+              Load older changes
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-action="closeModal" data-modal="modal-history" data-i18n="close">Close</button>
         </div>
       </div>
     </div>

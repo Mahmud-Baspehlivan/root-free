@@ -18,7 +18,7 @@ import {
 } from "./state.ts";
 import { t, type Key } from "./i18n.ts";
 import { openKinship } from "./kinship.ts";
-import { computePhotoLayout, initialPhotoPan, minFitZoom } from "./photo-scale.ts";
+import { computePhotoLayout, initialPhotoPan, MAX_CROP_ZOOM, minFitZoom } from "./photo-scale.ts";
 import { loadPhotoDataUrl, loadPhotoFile, PhotoError, renderCroppedPhoto, type LoadedPhoto } from "./photo.ts";
 import { openAddRelative } from "./relatives.ts";
 import { saveState } from "./sync.ts";
@@ -234,6 +234,24 @@ export function fitPhoto(): void {
   updateCropPreview();
 }
 
+export function resetPhotoFrame(): void {
+  if (!cropPhoto) return;
+  const { w, h } = stageSize();
+  cropZoom = 1;
+  const initial = initialPhotoPan(cropPhoto.width, cropPhoto.height, w, h);
+  cropPanX = initial.panX;
+  cropPanY = initial.panY;
+  cropDirty = true;
+  updateCropPreview();
+}
+
+export function stepPhotoZoom(delta: number): void {
+  if (!cropPhoto) return;
+  cropZoom += delta;
+  cropDirty = true;
+  updateCropPreview();
+}
+
 export function removePhoto(): void {
   ui.currentPhoto = null;
   resetPhotoPreview();
@@ -276,7 +294,9 @@ function updateCropPreview(): void {
   cropPanX = layout.panX;
   cropPanY = layout.panY;
   zoomInput.min = layout.minZoom.toFixed(3);
+  zoomInput.max = String(MAX_CROP_ZOOM);
   zoomInput.value = layout.zoom.toFixed(3);
+  el("photo-zoom-val").textContent = `${Math.round(layout.zoom * 100)}%`;
   prev.style.width = `${layout.drawW}px`;
   prev.style.height = `${layout.drawH}px`;
   prev.style.left = `${layout.dx}px`;
