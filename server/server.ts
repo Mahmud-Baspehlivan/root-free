@@ -245,7 +245,9 @@ function sendJson(res: ServerResponse, status: number, data: unknown): void {
 
 // Run directly: node server/server.ts
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const host = process.env.HOST;
+  // Passing 0.0.0.0 explicitly disables dual-stack IPv6 (::1), which breaks
+  // Alpine busybox wget healthchecks resolving localhost to ::1.
+  const host = process.env.HOST && process.env.HOST !== "0.0.0.0" ? process.env.HOST : undefined;
   const app = await startServer({
     port: Number(process.env.PORT) || 3000,
     host,
